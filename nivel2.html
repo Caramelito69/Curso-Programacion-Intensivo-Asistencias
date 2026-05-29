@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Asistencia Premium</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --text-main: #ffffff;
+      --text-muted: #a0aec0;
+      --primary: #00f2fe;
+      --primary-hover: #4facfe;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    /* Tarjeta Principal con Glassmorphism */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 30px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+      margin-top: 20px;
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    h2 {
+      text-align: center;
+      margin-top: 0;
+      font-weight: 600;
+      background: -webkit-linear-gradient(right, var(--primary), var(--primary-hover));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+    }
+
+    /* Buscador */
+    .search-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      border-radius: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+    }
+
+    button {
+      font-family: 'Poppins', sans-serif;
+      padding: 15px 25px;
+      background: linear-gradient(to right, var(--primary), var(--primary-hover));
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 242, 254, 0.4);
+    }
+
+    /* Lista de resultados (Dropdown) */
+    #searchResults {
+      list-style: none;
+      padding: 0;
+      margin: -10px 0 20px 0;
+      background: rgba(15, 32, 39, 0.95);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      display: none;
+      position: absolute;
+      width: 100%;
+      top: 100%;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+
+    #searchResults li {
+      padding: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #searchResults li:hover {
+      background: rgba(0, 242, 254, 0.1);
+      color: var(--primary);
+    }
+
+    /* Área del Estudiante */
+    #resultArea {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 15px;
+      padding: 20px;
+      margin-top: 20px;
+      border: 1px solid var(--glass-border);
+    }
+
+    #studentNameDisplay {
+      text-align: center;
+      margin: 0 0 20px 0;
+      font-size: 1.4rem;
+      font-weight: 500;
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 15px;
+    }
+
+    /* Alerta de Datos Faltantes */
+    .alert-box {
+      background: rgba(245, 158, 11, 0.1);
+      border-left: 4px solid var(--warning);
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .alert-link {
+      color: var(--warning);
+      margin-top: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Formulario Grid Responsivo */
+    .grid-form {
+      display: grid;
+      grid-template-columns: 1fr; /* Móvil por defecto */
+      gap: 15px;
+    }
+
+    @media (min-width: 600px) {
+      .grid-form { grid-template-columns: 1fr 1fr; }
+      .full-width { grid-column: span 2; }
+    }
+
+    .field-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Toggle Switch de Asistencia (Botones grandes táctiles) */
+    .attendance-toggle {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .attendance-toggle input[type="radio"] {
+      display: none;
+    }
+
+    .attendance-label {
+      flex: 1;
+      text-align: center;
+      padding: 15px;
+      border-radius: 10px;
+      border: 2px solid var(--glass-border);
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      color: var(--text-muted);
+    }
+
+    #radio-present:checked + .attendance-label {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--success);
+      color: var(--success);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+    }
+
+    #radio-absent:checked + .attendance-label {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: var(--danger);
+      box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-save {
+      width: 100%;
+      background: linear-gradient(to right, #11998e, #38ef7d);
+      color: white;
+      margin-top: 10px;
+    }
+
+    /* Animaciones y Spinner */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .spinner {
+      border: 4px solid rgba(255,255,255,0.1);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border-left-color: var(--primary);
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+      display: none;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  </style>
+</head>
+<body>
+
+  <div class="glass-card">
+    <h2>Asistencias Nivel 2</h2>
+    
+    <div style="position: relative;">
+      <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Buscar por nombre o apellido..." autocomplete="off">
+        <button onclick="buscarEstudiante()">Buscar</button>
+      </div>
+      <ul id="searchResults"></ul>
+    </div>
+
+    <div class="spinner" id="loadingSpinner"></div>
+
+    <div id="resultArea" style="display: none;">
+      <h3 id="studentNameDisplay"></h3>
+      
+      <div id="missingAlert" class="alert-box" style="display: none;">
+        <span>⚠️ Perfil Incompleto. Faltan datos en la hoja.</span>
+        <span class="alert-link" onclick="mostrarFormulario()">Completar datos ahora</span>
+      </div>
+
+      <form id="updateForm" class="grid-form" style="display: none; margin-bottom: 25px;"></form>
+
+      <div id="attendanceControls">
+        <label style="display:block; margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase;">Estado de Asistencia Hoy</label>
+        <div class="attendance-toggle">
+          <input type="radio" name="asistencia" id="radio-present" value="Asistió" checked>
+          <label for="radio-present" class="attendance-label">✅ Asistió</label>
+
+          <input type="radio" name="asistencia" id="radio-absent" value="Falta">
+          <label for="radio-absent" class="attendance-label">❌ Falta</label>
+        </div>
+        
+        <button class="btn-save" onclick="guardarRegistro()">Guardar y Sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // REEMPLAZA CON TU URL DE APPS SCRIPT
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIfAxW7u35WiNAq01JIq3JPFAO8GnYki1PJe5OxRsx_zc_72KcTJz1EnJh3EJaALNF/exec';
+    
+    let currentRow = null;
+    let currentMatches = [];
+
+    document.getElementById("searchInput").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        buscarEstudiante();
+      }
+    });
+
+    async function buscarEstudiante() {
+      const query = document.getElementById('searchInput').value;
+      if (!query) return;
+
+      document.getElementById('loadingSpinner').style.display = 'block';
+      document.getElementById('searchResults').style.display = 'none';
+      document.getElementById('resultArea').style.display = 'none';
+      document.getElementById('updateForm').style.display = 'none';
+      document.getElementById('missingAlert').style.display = 'none';
+      
+      const ul = document.getElementById('searchResults');
+      ul.innerHTML = '';
+
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=search&query=${encodeURIComponent(query)}`);
+        const result = await response.json();
+
+        document.getElementById('loadingSpinner').style.display = 'none';
+
+        if (result.found) {
+          currentMatches = result.matches;
+          currentMatches.forEach((match, index) => {
+            const li = document.createElement('li');
+            li.innerText = match.data['Nombre Completo'];
+            li.onclick = () => seleccionarEstudiante(index);
+            ul.appendChild(li);
+          });
+          ul.style.display = 'block';
+        } else {
+          alert('No se encontraron estudiantes.');
+        }
+      } catch (error) {
+        document.getElementById('loadingSpinner').style.display = 'none';
+        alert('Error de conexión.');
+      }
+    }
+
+    function seleccionarEstudiante(index) {
+      const student = currentMatches[index];
+      currentRow = student.row;
+      
+      document.getElementById('searchResults').style.display = 'none';
+      document.getElementById('studentNameDisplay').innerText = student.data['Nombre Completo']; 
+      
+      const form = document.getElementById('updateForm');
+      form.innerHTML = '';
+      let faltanDatos = false;
+
+      for (const key in student.data) {
+        if (key !== 'Nombre Completo' && key !== 'Asistencia' && key !== 'ID') { 
+          if (student.data[key] === "" || student.data[key] === null) {
+            faltanDatos = true;
+            const isLongField = (key === 'Correo Electrónico' || key === 'Institución Educativa');
+            const cssClass = isLongField ? 'field-group full-width' : 'field-group';
+
+            form.innerHTML += `
+              <div class="${cssClass}">
+                <label>${key}</label>
+                <input type="text" data-key="${key}" placeholder="Ingresar ${key}...">
+              </div>
+            `;
+          }
+        }
+      }
+
+      if (faltanDatos) {
+        document.getElementById('missingAlert').style.display = 'flex';
+      }
+      
+      document.getElementById('radio-present').checked = true; // Por defecto
+      document.getElementById('resultArea').style.display = 'block';
+      document.getElementById('resultArea').style.animation = 'fadeIn 0.4s';
+    }
+
+    function mostrarFormulario() {
+      document.getElementById('updateForm').style.display = 'grid';
+      document.getElementById('updateForm').style.animation = 'fadeIn 0.4s';
+      document.getElementById('missingAlert').style.display = 'none';
+    }
+
+    async function guardarRegistro() {
+      const updates = {};
+      
+      // Capturamos el valor del radio button seleccionado (Asistió o Falta)
+      // Se guardará automáticamente bajo la columna "Asistencia" en Sheets
+      updates['Asistencia'] = document.querySelector('input[name="asistencia"]:checked').value;
+
+      const inputs = document.querySelectorAll('#updateForm input[type="text"]');
+      inputs.forEach(input => {
+        if (input.value.trim() !== '') {
+          updates[input.getAttribute('data-key')] = input.value.trim();
+        }
+      });
+
+      document.getElementById('resultArea').style.display = 'none';
+      document.getElementById('loadingSpinner').style.display = 'block';
+
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=update&row=${currentRow}&updates=${encodeURIComponent(JSON.stringify(updates))}`);
+        const result = await response.json();
+
+        document.getElementById('loadingSpinner').style.display = 'none';
+
+        if (result.success) {
+          document.getElementById('searchInput').value = '';
+          document.getElementById('searchInput').focus();
+        }
+      } catch (error) {
+        document.getElementById('loadingSpinner').style.display = 'none';
+        alert('Hubo un error al guardar.');
+      }
+    }
+  </script>
+</body>
+</html>
